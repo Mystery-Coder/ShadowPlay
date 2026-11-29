@@ -5,6 +5,7 @@
 
 import React, { useState } from 'react';
 import { StudioObject, StudioLight, ShapeType, AppMode } from '../types';
+import { SHAPE_LIBRARY } from '../engine/shape-library';
 import {
   Move,
   Rotate3d,
@@ -68,20 +69,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
   const [collapsed, setCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<'transform' | 'spawn' | 'lights' | 'camera' | 'file'>('transform');
 
-  const shapeList: { type: ShapeType; label: string; desc: string }[] = [
-    { type: 'cube', label: 'Cube', desc: 'Chamfered solid' },
-    { type: 'sphere', label: 'Sphere', desc: 'Round core' },
-    { type: 'cylinder', label: 'Cylinder', desc: 'Fluted column' },
-    { type: 'rod', label: 'Rod', desc: 'Slender bar' },
-    { type: 'ring', label: 'Torus Ring', desc: 'Donut loop' },
-    { type: 'cone', label: 'Cone', desc: 'Tapered spire' },
-    { type: 'teapot', label: 'Teapot', desc: 'Utah classic' },
-    { type: 'bird', label: 'Bird', desc: 'Winged flyer' },
-    { type: 'key', label: 'Key', desc: 'Antique bit' },
-    { type: 'chair', label: 'Chair', desc: 'High-back seat' },
-    { type: 'arch', label: 'Arch', desc: 'Roman portal' },
-    { type: 'spiral', label: 'Spiral', desc: 'Helical curve' },
-  ];
+  const shapeList = SHAPE_LIBRARY;
 
   const availableShapes = allowedShapes
     ? shapeList.filter((item) => allowedShapes.includes(item.type))
@@ -497,7 +485,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                     {item.label}
                   </span>
                   <span className="text-[10px] text-slate-500 group-hover:text-slate-400">
-                    {item.desc}
+                    {item.description}
                   </span>
                 </button>
               ))}

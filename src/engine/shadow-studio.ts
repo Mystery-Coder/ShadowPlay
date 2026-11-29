@@ -17,6 +17,11 @@ import {
 	ShapeType,
 } from "../types";
 import { createObjectMesh, createSpotlightRigModel } from "./procedural-models";
+import {
+	createImportedModel,
+	disposeImportedAssetCache,
+} from "./asset-loader";
+import { isImportedShape } from "./shape-library";
 import { computeAnamorphicViewMetrics } from "./illusion-scoring";
 
 // Module-level reusable math instances (Zero-GC in render loop)
@@ -68,6 +73,7 @@ export class ShadowStudioEngine {
 		{ model: THREE.Group; data: StudioObject }
 	> = new Map();
 	private selectedObjectId: string | null = null;
+	private pendingAssetLoads = new Map<string, number>();
 
 	// Camera animation target
 	private cameraTargetPos: THREE.Vector3 | null = null;
@@ -462,6 +468,7 @@ export class ShadowStudioEngine {
 			this.disposeObjectHierarchy(child);
 		}
 		this.objectsMap.clear();
+		this.pendingAssetLoads.clear();
 
 		// Add new objects
 		for (const obj of objects) {
@@ -470,7 +477,10 @@ export class ShadowStudioEngine {
 	}
 
 	public addObject(data: StudioObject, autoSelect: boolean = true) {
-		const model = createObjectMesh(data.shape, data.color);
+		const model = isImportedShape(data.shape)
+			? new THREE.Group()
+			: createObjectMesh(data.shape, data.color);
+		model.name = `Shape_${data.shape}`;
 		model.position.set(...data.position);
 		model.rotation.set(
 			THREE.MathUtils.degToRad(data.rotation[0]),
@@ -485,6 +495,35 @@ export class ShadowStudioEngine {
 
 		if (autoSelect) {
 			this.selectObject(data.id);
+		}
+
+		if (isImportedShape(data.shape)) {
+			const loadToken = Date.now() + Math.random();
+			this.pendingAssetLoads.set(data.id, loadToken);
+			createImportedModel(data.shape, data.color)
+				.then((loadedModel) => {
+					if (
+						this.isDestroyed ||
+						this.pendingAssetLoads.get(data.id) !== loadToken
+					)
+						return;
+					const entry = this.objectsMap.get(data.id);
+					if (!entry || entry.model !== model || !model.parent) return;
+					loadedModel.position.copy(model.position);
+					loadedModel.rotation.copy(model.rotation);
+					loadedModel.scale.copy(model.scale);
+					this.objectGroup.remove(model);
+					this.objectGroup.add(loadedModel);
+					entry.model = loadedModel;
+					if (this.selectedObjectId === data.id) {
+						this.transformControls.attach(loadedModel);
+					}
+				})
+				.catch((error: unknown) => {
+					if (this.pendingAssetLoads.get(data.id) === loadToken) {
+						console.error(`ShadowPlay asset failed for ${data.shape}`, error);
+					}
+				});
 		}
 	}
 
@@ -548,6 +587,7 @@ export class ShadowStudioEngine {
 
 		this.objectGroup.remove(entry.model);
 		this.disposeObjectHierarchy(entry.model);
+		this.pendingAssetLoads.delete(id);
 		this.objectsMap.delete(id);
 	}
 
@@ -1339,6 +1379,7 @@ export class ShadowStudioEngine {
 			this.pendingGpuQueries = [];
 		}
 		this.renderer.dispose();
+		disposeImportedAssetCache();
 
 		if (this.renderer.domElement.parentElement) {
 			this.renderer.domElement.parentElement.removeChild(

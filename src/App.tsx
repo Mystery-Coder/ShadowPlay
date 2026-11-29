@@ -37,6 +37,7 @@ import {
 } from "./engine/illusion-scoring";
 import { applyLightPreset } from "./engine/multi-light-presets";
 import { RGB_CHALLENGES } from "./engine/rgb-challenges";
+import { SHAPE_LIBRARY_BY_TYPE } from "./engine/shape-library";
 
 import { HeaderBar } from "./components/HeaderBar";
 import { BottomDock } from "./components/BottomDock";
@@ -702,7 +703,9 @@ export default function App() {
 
 		const newObj: StudioObject = {
 			id: `obj-${Date.now()}`,
-			name: `New ${shape.charAt(0).toUpperCase() + shape.slice(1)}`,
+			name:
+				SHAPE_LIBRARY_BY_TYPE.get(shape)?.label ??
+				`New ${shape.charAt(0).toUpperCase() + shape.slice(1)}`,
 			shape,
 			position: [
 				(Math.random() - 0.5) * 1.5,
@@ -710,7 +713,7 @@ export default function App() {
 				(Math.random() - 0.5) * 1.5,
 			],
 			rotation: [0, 0, 0],
-			scale: [1, 1, 1],
+			scale: SHAPE_LIBRARY_BY_TYPE.get(shape)?.defaultScale ?? [1, 1, 1],
 			color: "#e2e8f0",
 		};
 		engineRef.current.addObject(newObj, true);

@@ -101,6 +101,11 @@ const SHAPE_HUES: Record<ShapeType, number> = {
   key: 50,
   arch: 215,
   spiral: 25,
+  'feather-structure': 120,
+  'gear-a-24t': 45,
+  'gear-b-16t': 35,
+  'gear-assembly': 40,
+  gyroid: 180,
 };
 
 function hslToHex(hue: number, saturation: number, lightness: number): string {
@@ -147,6 +152,11 @@ const SHAPE_CENTRE_Y: Record<ShapeType, number> = {
   key: 1.0,
   arch: 0.75,
   spiral: 0.8,
+  'feather-structure': 0.8,
+  'gear-a-24t': 0.5,
+  'gear-b-16t': 0.5,
+  'gear-assembly': 0.6,
+  gyroid: 0.7,
 };
 
 function degToRad(degrees: number): number {

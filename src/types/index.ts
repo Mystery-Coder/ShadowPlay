@@ -74,7 +74,12 @@ export type ShapeType =
   | 'chair'
   | 'key'
   | 'arch'
-  | 'spiral';
+  | 'spiral'
+  | 'feather-structure'
+  | 'gear-a-24t'
+  | 'gear-b-16t'
+  | 'gear-assembly'
+  | 'gyroid';
 
 export interface StudioObject {
   id: string;
