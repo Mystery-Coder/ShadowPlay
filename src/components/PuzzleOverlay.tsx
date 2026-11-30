@@ -34,7 +34,8 @@ interface PuzzleOverlayProps {
   onSelectLevel: (index: number) => void;
   currentShadowPixels: Uint8Array | null;
   targetShadowPixels: Uint8Array | null;
-  resolution: number;
+  width: number;
+  height: number;
   iouResult: IoUResult | null;
   puzzleScore: PuzzleScoreResult | null;
   attempts: number;
@@ -121,7 +122,8 @@ export const PuzzleOverlay: React.FC<PuzzleOverlayProps> = ({
   onSelectLevel,
   currentShadowPixels,
   targetShadowPixels,
-  resolution,
+  width,
+  height,
   iouResult,
   puzzleScore,
   attempts,
@@ -152,10 +154,10 @@ export const PuzzleOverlay: React.FC<PuzzleOverlayProps> = ({
     if (targetCanvasRef.current) {
       const ctx = targetCanvasRef.current.getContext('2d', { willReadFrequently: true });
       if (ctx) {
-        if (targetShadowPixels && targetShadowPixels.length >= resolution * resolution * 4) {
+        if (targetShadowPixels && targetShadowPixels.length >= width * height * 4) {
           // Show the exact ground-truth shadow captured from the solution scene.
-          const image = ctx.createImageData(resolution, resolution);
-          const total = resolution * resolution;
+          const image = ctx.createImageData(width, height);
+          const total = width * height;
           for (let i = 0; i < total; i++) {
             const idx = i * 4;
             const isShadow =
@@ -168,7 +170,7 @@ export const PuzzleOverlay: React.FC<PuzzleOverlayProps> = ({
           }
           ctx.putImageData(image, 0, 0);
         } else {
-          drawTargetSilhouette(ctx, level.id, resolution, resolution);
+          drawTargetSilhouette(ctx, level.id, width, height);
         }
       }
     }
@@ -177,7 +179,7 @@ export const PuzzleOverlay: React.FC<PuzzleOverlayProps> = ({
     setShowVictory(false);
     setHasCelebrated(false);
     setShowSolutionModal(false);
-  }, [level.id, resolution, startedAt, targetShadowPixels]);
+  }, [level.id, width, height, startedAt, targetShadowPixels]);
 
   // Update visual difference canvas.
   useEffect(() => {
@@ -187,15 +189,15 @@ export const PuzzleOverlay: React.FC<PuzzleOverlayProps> = ({
     const targetCtx = targetCanvasRef.current.getContext('2d', { willReadFrequently: true });
     if (!diffCtx || !targetCtx) return;
 
-    if (!currentShadowPixels) {
-      diffCtx.clearRect(0, 0, resolution, resolution);
+    if (!currentShadowPixels || currentShadowPixels.length < width * height * 4) {
+      diffCtx.clearRect(0, 0, width, height);
       return;
     }
 
-    const targetImgData = targetCtx.getImageData(0, 0, resolution, resolution);
-    const diffImgData = diffCtx.createImageData(resolution, resolution);
+    const targetImgData = targetCtx.getImageData(0, 0, width, height);
+    const diffImgData = diffCtx.createImageData(width, height);
 
-    const total = resolution * resolution;
+    const total = width * height;
     const cur = currentShadowPixels;
     const tar = targetImgData.data;
     const out = diffImgData.data;
@@ -230,7 +232,7 @@ export const PuzzleOverlay: React.FC<PuzzleOverlayProps> = ({
     }
 
     diffCtx.putImageData(diffImgData, 0, 0);
-  }, [currentShadowPixels, resolution, level.id]);
+  }, [currentShadowPixels, targetShadowPixels, width, height, level.id]);
 
   // Live clock, frozen on solve.
   useEffect(() => {
@@ -346,11 +348,14 @@ export const PuzzleOverlay: React.FC<PuzzleOverlayProps> = ({
             <span className="text-[10px] font-semibold text-slate-400 block mb-1">
               Target Silhouette
             </span>
-            <div className="relative aspect-square w-full rounded-lg overflow-hidden border border-slate-700/80 bg-white shadow-inner flex items-center justify-center">
+            <div
+              className="relative w-full rounded-lg overflow-hidden border border-slate-700/80 bg-white shadow-inner flex items-center justify-center"
+              style={{ aspectRatio: `${width} / ${height}` }}
+            >
               <canvas
                 ref={targetCanvasRef}
-                width={resolution}
-                height={resolution}
+                width={width}
+                height={height}
                 className="w-full h-full object-contain"
               />
             </div>
@@ -360,11 +365,14 @@ export const PuzzleOverlay: React.FC<PuzzleOverlayProps> = ({
             <span className="text-[10px] font-semibold text-slate-400 block mb-1">
               Projected Mask
             </span>
-            <div className="relative aspect-square w-full rounded-lg overflow-hidden border border-slate-700/80 bg-slate-950 shadow-inner flex items-center justify-center">
+            <div
+              className="relative w-full rounded-lg overflow-hidden border border-slate-700/80 bg-slate-950 shadow-inner flex items-center justify-center"
+              style={{ aspectRatio: `${width} / ${height}` }}
+            >
               <canvas
                 ref={diffCanvasRef}
-                width={resolution}
-                height={resolution}
+                width={width}
+                height={height}
                 className="w-full h-full object-contain"
               />
             </div>

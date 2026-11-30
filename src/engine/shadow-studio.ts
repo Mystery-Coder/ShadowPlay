@@ -1044,6 +1044,11 @@ export class ShadowStudioEngine {
 		return this.silhouetteMaskPixels.slice();
 	}
 
+	/** Returns the pixel dimensions of the captured silhouette mask. */
+	public getSilhouetteDimensions(): { width: number; height: number } {
+		return { width: this.silhouetteWidth, height: this.silhouetteHeight };
+	}
+
 	/**
 	 * Export the latest isolated black/white shadow mask as a PNG data URL.
 	 * A fresh capture is taken so the exported mask reflects the current scene.

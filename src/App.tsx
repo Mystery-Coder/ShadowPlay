@@ -245,6 +245,10 @@ export default function App() {
 		useState<Uint8Array | null>(null);
 	const [targetShadowPixels, setTargetShadowPixels] =
 		useState<Uint8Array | null>(null);
+	const [silhouetteSize, setSilhouetteSize] = useState({
+		width: 210,
+		height: 144,
+	});
 	const [iouResult, setIouResult] = useState<IoUResult | null>(null);
 	const [puzzleScore, setPuzzleScore] = useState<PuzzleScoreResult | null>(
 		null,
@@ -411,6 +415,7 @@ export default function App() {
 				const targetMask = engine.captureShadowSilhouette();
 				targetSilhouetteBufferRef.current = targetMask;
 				setTargetShadowPixels(targetMask);
+				setSilhouetteSize(engine.getSilhouetteDimensions());
 
 				engine.setLights(nextLights);
 				engine.setObjects(nextObjects);
@@ -920,7 +925,8 @@ export default function App() {
 					onSelectLevel={handleSelectPuzzleLevel}
 					currentShadowPixels={currentShadowPixels}
 					targetShadowPixels={targetShadowPixels}
-					resolution={128}
+					width={silhouetteSize.width}
+					height={silhouetteSize.height}
 					iouResult={iouResult}
 					puzzleScore={puzzleScore}
 					attempts={puzzleAttempts}
