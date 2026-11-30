@@ -235,6 +235,18 @@ export const SHAPE_LIBRARY: ShapeLibraryEntry[] = [
     hasIndependentParts: false,
   },
   {
+    type: 'realistic-bird',
+    label: 'Realistic Bird',
+    category: 'Nature Shapes',
+    description: 'Detailed bird with individual wing and tail feathers',
+    shadowCharacteristics: 'Recognizable wing, feather, beak and leg silhouette',
+    assetPath: '/models/shadowplay/additional-shapes/Realistic_Bird.glb',
+    defaultPosition: [0, 1.8, 0],
+    defaultRotation: [0, 0, 0],
+    defaultScale: [1, 1, 1],
+    hasIndependentParts: true,
+  },
+  {
     type: 'star',
     label: 'Star',
     category: 'Decorative Shapes',

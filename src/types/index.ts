@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export type AppMode = 'sandbox' | 'puzzle' | 'illusion' | 'multilight' | 'pagp';
+export type AppMode = 'sandbox' | 'puzzle' | 'illusion' | 'multilight' | 'pagp' | 'shadowart';
 
 /** Live renderer telemetry emitted by ShadowStudioEngine. */
 export interface EnginePerformanceMetrics {
@@ -71,6 +71,7 @@ export type ShapeType =
   | 'cone'
   | 'teapot'
   | 'bird'
+  | 'realistic-bird'
   | 'chair'
   | 'key'
   | 'arch'

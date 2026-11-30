@@ -50,6 +50,8 @@ import { PagpOverlay } from "./components/PagpOverlay";
 import { GpuDiagnosticModal } from "./components/GpuDiagnosticModal";
 import { ConceptExplainerModal } from "./components/ConceptExplainerModal";
 import { WebXrModal } from "./components/WebXrModal";
+import { ShadowArtOverlay } from "./components/ShadowArtOverlay";
+import { COASTAL_NIGHT_LIGHTS, COASTAL_NIGHT_OBJECTS } from "./engine/shadow-art-presets";
 
 /**
  * Responsive placement for the two Multi-Light HUD cards. The overlays keep
@@ -516,6 +518,18 @@ export default function App() {
 				setLights(multiLights);
 				engine.setCameraPreset("wall_front");
 				setActiveCameraPreset("wall_front");
+			} else if (newMode === "shadowart") {
+				// Load a curated, editable 3D composition that casts a live coastal
+				// silhouette onto the projection wall.
+				const artObjects = cloneObjects(COASTAL_NIGHT_OBJECTS);
+				const artLights = cloneLights(COASTAL_NIGHT_LIGHTS);
+				engine.setObjects(artObjects);
+				engine.setLights(artLights);
+				engine.setLightFixturesVisible(true);
+				setObjects(artObjects);
+				setLights(artLights);
+				engine.setCameraPreset("wall_front");
+				setActiveCameraPreset("wall_front");
 			} else if (newMode === "pagp") {
 				// Keep a representative studio scene, with the puzzle-level key light
 				// strength so the projected shadow stays dark and readable. The dock
@@ -925,6 +939,10 @@ export default function App() {
 						)
 					}
 				/>
+			)}
+
+			{mode === "shadowart" && (
+				<ShadowArtOverlay onReset={() => handleSetMode("shadowart")} />
 			)}
 
 			{mode === "illusion" && (

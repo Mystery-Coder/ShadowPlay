@@ -17,6 +17,7 @@ import {
   RotateCcw,
   Gauge,
   Download,
+  Waves,
 } from 'lucide-react';
 
 interface HeaderBarProps {
@@ -81,6 +82,19 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         >
           <Boxes className="w-3.5 h-3.5" />
           <span>Creator</span>
+        </button>
+
+        <button
+          onClick={() => onSetMode('shadowart')}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            mode === 'shadowart'
+              ? 'bg-gradient-to-r from-amber-600 to-orange-500 text-white shadow-sm'
+              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+          }`}
+          title="Ready-made live 3D shadow art compositions"
+        >
+          <Waves className="w-3.5 h-3.5" />
+          <span>Shadow Art</span>
         </button>
 
         <button
