@@ -6,6 +6,9 @@ import { SHAPE_LIBRARY_BY_TYPE } from './shape-library';
 const loader = new GLTFLoader();
 const assetCache = new Map<string, Promise<GLTF>>();
 
+/** Imported assets are fitted to this maximum world-space dimension. */
+export const IMPORTED_SHAPE_TARGET_SIZE = 1.5;
+
 function loadGltf(path: string): Promise<GLTF> {
   const cached = assetCache.get(path);
   if (cached) return cached;
@@ -27,9 +30,9 @@ export async function createImportedModel(
   const path = SHAPE_LIBRARY_BY_TYPE.get(shape)?.assetPath;
   if (!path) throw new Error(`No imported asset registered for shape "${shape}"`);
   const gltf = await loadGltf(path);
-  const model = gltf.scene.clone(true) as THREE.Group;
-  model.name = `Shape_${shape}`;
-  model.traverse((child) => {
+  const asset = gltf.scene.clone(true) as THREE.Group;
+  asset.name = `${shape}_asset`;
+  asset.traverse((child) => {
     if (!(child as THREE.Mesh).isMesh) return;
     const mesh = child as THREE.Mesh;
     mesh.geometry = mesh.geometry.clone();
@@ -47,10 +50,42 @@ export async function createImportedModel(
       });
     }
   });
+
+  // Keep the studio object's transform/pivot separate from the source GLB
+  // hierarchy. This lets us normalize assets without rewriting their meshes.
+  asset.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(asset);
+  const size = new THREE.Vector3();
+  bounds.getSize(size);
+
+  const largestDimension = Math.max(size.x, size.y, size.z);
+  if (Number.isFinite(largestDimension) && largestDimension > 0) {
+    const fitScale = IMPORTED_SHAPE_TARGET_SIZE / largestDimension;
+    asset.scale.multiplyScalar(fitScale);
+    asset.updateMatrixWorld(true);
+
+    // Ground the model and centre its footprint around the studio origin.
+    const normalizedBounds = new THREE.Box3().setFromObject(asset);
+    const normalizedCenter = new THREE.Vector3();
+    normalizedBounds.getCenter(normalizedCenter);
+    asset.position.x -= normalizedCenter.x;
+    asset.position.y -= normalizedBounds.min.y;
+    asset.position.z -= normalizedCenter.z;
+    asset.updateMatrixWorld(true);
+  } else {
+    console.warn(`Imported shape "${shape}" has empty or invalid geometry bounds.`);
+  }
+
+  const model = new THREE.Group();
+  model.name = `Shape_${shape}`;
+  model.add(asset);
   model.userData = {
     isStudioObject: true,
     shape,
     importedAssetPath: path,
+    normalized: true,
+    targetSize: IMPORTED_SHAPE_TARGET_SIZE,
+    pivot: 'bottom-center',
   };
   return model;
 }

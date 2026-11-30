@@ -79,7 +79,27 @@ export type ShapeType =
   | 'gear-a-24t'
   | 'gear-b-16t'
   | 'gear-assembly'
-  | 'gyroid';
+  | 'gyroid'
+  | 'twisted-ribbon'
+  | 'tapered-blade'
+  | 'orbital-loop'
+  | 'ribbed-fan'
+  | 'branching-spine'
+  | 'perforated-plate'
+  | 'wave-tube'
+  | 'pivot-rod-nodes'
+  | 'capsule'
+  | 'pyramid'
+  | 'triangle-prism'
+  | 'improved-arch'
+  | 'hollow-frame'
+  | 'leaf'
+  | 'tree'
+  | 'crescent'
+  | 'star'
+  | 'heart'
+  | 'arrow'
+  | 'cat';
 
 export interface StudioObject {
   id: string;

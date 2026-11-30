@@ -702,17 +702,18 @@ export default function App() {
 		}
 
 		const newObj: StudioObject = {
-			id: `obj-${Date.now()}`,
+			id: `obj-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
 			name:
 				SHAPE_LIBRARY_BY_TYPE.get(shape)?.label ??
 				`New ${shape.charAt(0).toUpperCase() + shape.slice(1)}`,
 			shape,
-			position: [
-				(Math.random() - 0.5) * 1.5,
-				0.6,
-				(Math.random() - 0.5) * 1.5,
-			],
-			rotation: [0, 0, 0],
+			position:
+				SHAPE_LIBRARY_BY_TYPE.get(shape)?.defaultPosition ?? [
+					(Math.random() - 0.5) * 1.5,
+					0.6,
+					(Math.random() - 0.5) * 1.5,
+				],
+			rotation: SHAPE_LIBRARY_BY_TYPE.get(shape)?.defaultRotation ?? [0, 0, 0],
 			scale: SHAPE_LIBRARY_BY_TYPE.get(shape)?.defaultScale ?? [1, 1, 1],
 			color: "#e2e8f0",
 		};
@@ -782,6 +783,19 @@ export default function App() {
 		link.download = `ShadowPlay-${mode}-${Date.now()}.png`;
 		link.href = dataUrl;
 		link.click();
+	};
+
+	const handleExportShadowMask = () => {
+		if (!engineRef.current) return;
+		try {
+			const dataUrl = engineRef.current.exportShadowMask();
+			const link = document.createElement("a");
+			link.download = `ShadowPlay-ShadowMask-${Date.now()}.png`;
+			link.href = dataUrl;
+			link.click();
+		} catch (error) {
+			console.error("Failed to export shadow mask:", error);
+		}
 	};
 
 	const handleExportSceneJson = () => {
@@ -880,6 +894,7 @@ export default function App() {
 				onOpenWebXrModal={() => setShowWebXrModal(true)}
 				onResetScene={handleResetScene}
 				onCaptureSnapshot={handleCaptureSnapshot}
+				onExportShadowMask={handleExportShadowMask}
 			/>
 
 			{/* Mode-Specific Floating HUD Overlays */}

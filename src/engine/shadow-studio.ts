@@ -87,8 +87,11 @@ export class ShadowStudioEngine {
 	private silhouettePixels: Uint8Array;
 	private silhouetteReferencePixels: Uint8Array;
 	private silhouetteMaskPixels: Uint8Array;
-	private silhouetteResolution = 128;
+	private silhouetteWidth = 210;
+	private silhouetteHeight = 144;
 	private silhouetteCounter = 0;
+	private lastSilhouetteCaptureAt = 0;
+	private readonly silhouetteCaptureIntervalMs = 200;
 	/** Studio decor hidden while capturing the projection wall. */
 	private captureDecor: THREE.Object3D[] = [];
 	/** Puzzle mode trades studio fill light for high-contrast projected shadows. */
@@ -299,8 +302,8 @@ export class ShadowStudioEngine {
 		this.silhouetteCamera.lookAt(0, 2.4, 6.0);
 
 		this.silhouetteRenderTarget = new THREE.WebGLRenderTarget(
-			this.silhouetteResolution,
-			this.silhouetteResolution,
+			this.silhouetteWidth,
+			this.silhouetteHeight,
 			{
 				format: THREE.RGBAFormat,
 				type: THREE.UnsignedByteType,
@@ -308,7 +311,7 @@ export class ShadowStudioEngine {
 			},
 		);
 		const silhouetteBufferSize =
-			this.silhouetteResolution * this.silhouetteResolution * 4;
+			this.silhouetteWidth * this.silhouetteHeight * 4;
 		this.silhouettePixels = new Uint8Array(silhouetteBufferSize);
 		this.silhouetteReferencePixels = new Uint8Array(silhouetteBufferSize);
 		this.silhouetteMaskPixels = new Uint8Array(silhouetteBufferSize);
@@ -505,13 +508,25 @@ export class ShadowStudioEngine {
 					if (
 						this.isDestroyed ||
 						this.pendingAssetLoads.get(data.id) !== loadToken
-					)
+					) {
+						this.disposeObjectHierarchy(loadedModel);
 						return;
+					}
 					const entry = this.objectsMap.get(data.id);
-					if (!entry || entry.model !== model || !model.parent) return;
+					if (!entry || entry.model !== model || !model.parent) {
+						this.disposeObjectHierarchy(loadedModel);
+						return;
+					}
 					loadedModel.position.copy(model.position);
 					loadedModel.rotation.copy(model.rotation);
 					loadedModel.scale.copy(model.scale);
+					// createImportedModel stores asset metadata; restore the
+					// instance identity used by raycast selection and transforms.
+					loadedModel.userData = {
+						...loadedModel.userData,
+						id: data.id,
+						shape: data.shape,
+					};
 					this.objectGroup.remove(model);
 					this.objectGroup.add(loadedModel);
 					entry.model = loadedModel;
@@ -562,13 +577,17 @@ export class ShadowStudioEngine {
 		entry.model.traverse((child) => {
 			if ((child as THREE.Mesh).isMesh) {
 				const mesh = child as THREE.Mesh;
-				const material = mesh.material as
-					| THREE.MeshStandardMaterial
-					| undefined;
-				if (material?.color) {
-					material.color.copy(color);
-					if (material.emissive) {
-						material.emissive.copy(color).multiplyScalar(0.28);
+				const materials = Array.isArray(mesh.material)
+					? mesh.material
+					: [mesh.material];
+				for (const material of materials) {
+					if ("color" in material) {
+						(material as THREE.MeshStandardMaterial).color.copy(color);
+					}
+					if ("emissive" in material) {
+						(material as THREE.MeshStandardMaterial).emissive
+							.copy(color)
+							.multiplyScalar(0.28);
 					}
 				}
 			}
@@ -961,8 +980,8 @@ export class ShadowStudioEngine {
 				this.silhouetteRenderTarget,
 				0,
 				0,
-				this.silhouetteResolution,
-				this.silhouetteResolution,
+				this.silhouetteWidth,
+				this.silhouetteHeight,
 				this.silhouetteReferencePixels,
 			);
 
@@ -973,22 +992,23 @@ export class ShadowStudioEngine {
 				this.silhouetteRenderTarget,
 				0,
 				0,
-				this.silhouetteResolution,
-				this.silhouetteResolution,
+				this.silhouetteWidth,
+				this.silhouetteHeight,
 				this.silhouettePixels,
 			);
 
 			// 3. Difference -> binary white-background / black-shadow mask.
 			//    readRenderTargetPixels returns rows bottom-first, while the target
 			//    canvas is top-first, so flip vertically before scoring/displaying.
-			const width = this.silhouetteResolution;
-			const totalPixels = width * width;
+			const width = this.silhouetteWidth;
+			const height = this.silhouetteHeight;
+			const totalPixels = width * height;
 			for (let i = 0; i < totalPixels; i++) {
 				const sourceIndex = i * 4;
 				const sourceX = i % width;
 				const sourceY = Math.floor(i / width);
 				const destinationIndex =
-					((width - 1 - sourceY) * width + sourceX) * 4;
+					((height - 1 - sourceY) * width + sourceX) * 4;
 
 				const referenceLuminance =
 					0.2126 * this.silhouetteReferencePixels[sourceIndex] +
@@ -1022,6 +1042,30 @@ export class ShadowStudioEngine {
 
 		// Copy so React always receives a fresh buffer (the internal one is reused).
 		return this.silhouetteMaskPixels.slice();
+	}
+
+	/**
+	 * Export the latest isolated black/white shadow mask as a PNG data URL.
+	 * A fresh capture is taken so the exported mask reflects the current scene.
+	 */
+	public exportShadowMask(): string {
+		this.captureShadowSilhouette();
+
+		const canvas = document.createElement("canvas");
+		canvas.width = this.silhouetteWidth;
+		canvas.height = this.silhouetteHeight;
+		const context = canvas.getContext("2d");
+		if (!context) {
+			throw new Error("Unable to create a canvas for shadow-mask export.");
+		}
+
+		const imageData = context.createImageData(
+			this.silhouetteWidth,
+			this.silhouetteHeight,
+		);
+		imageData.data.set(this.silhouetteMaskPixels);
+		context.putImageData(imageData, 0, 0);
+		return canvas.toDataURL("image/png");
 	}
 
 	// --- Raycasting / Object Selection ---
@@ -1277,17 +1321,23 @@ export class ShadowStudioEngine {
 		}
 		const renderSubmitMs = performance.now() - renderStart;
 
-		// Periodic silhouette extraction (throttled to every 6 frames ~ 10Hz).
+		// Silhouette extraction is time-throttled to 5Hz. Each capture performs
+		// two synchronous GPU readbacks, so avoid tying it to every few frames.
 		let captureMs = 0;
 		this.silhouetteCounter++;
-		if (this.silhouetteCounter % 6 === 0) {
+		const captureNow = performance.now();
+		if (
+			captureNow - this.lastSilhouetteCaptureAt >=
+			this.silhouetteCaptureIntervalMs
+		) {
+			this.lastSilhouetteCaptureAt = captureNow;
 			const captureStart = performance.now();
 			if (this.callbacks.onSilhouetteUpdate) {
 				const pixels = this.captureShadowSilhouette();
 				this.callbacks.onSilhouetteUpdate(
 					pixels,
-					this.silhouetteResolution,
-					this.silhouetteResolution,
+					this.silhouetteWidth,
+					this.silhouetteHeight,
 				);
 			} else if (this.performanceMonitoring) {
 				this.captureShadowSilhouette();

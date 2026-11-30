@@ -16,6 +16,7 @@ import {
   Camera,
   RotateCcw,
   Gauge,
+  Download,
 } from 'lucide-react';
 
 interface HeaderBarProps {
@@ -27,6 +28,7 @@ interface HeaderBarProps {
   onOpenWebXrModal: () => void;
   onResetScene: () => void;
   onCaptureSnapshot: () => void;
+  onExportShadowMask: () => void;
 }
 
 export const HeaderBar: React.FC<HeaderBarProps> = ({
@@ -38,6 +40,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   onOpenWebXrModal,
   onResetScene,
   onCaptureSnapshot,
+  onExportShadowMask,
 }) => {
   return (
     <header className="absolute top-0 left-0 right-0 z-30 flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-950/80 backdrop-blur-md border-b border-slate-800/80 text-white">
@@ -165,6 +168,15 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         >
           <Glasses className="w-3.5 h-3.5 text-sky-400" />
           <span className="hidden lg:inline">WebXR</span>
+        </button>
+
+        {/* Isolated Shadow Mask Export */}
+        <button
+          onClick={onExportShadowMask}
+          className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-emerald-700 text-slate-300 hover:text-emerald-300 transition-colors"
+          title="Export isolated black-and-white shadow mask as PNG"
+        >
+          <Download className="w-4 h-4" />
         </button>
 
         {/* Snapshot Capture */}

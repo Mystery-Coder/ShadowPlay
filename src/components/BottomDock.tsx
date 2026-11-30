@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import { StudioObject, StudioLight, ShapeType, AppMode } from '../types';
 import { SHAPE_LIBRARY } from '../engine/shape-library';
+import { ShapePreview } from './ShapePreview';
 import {
   Move,
   Rotate3d,
@@ -74,6 +75,17 @@ export const BottomDock: React.FC<BottomDockProps> = ({
   const availableShapes = allowedShapes
     ? shapeList.filter((item) => allowedShapes.includes(item.type))
     : shapeList;
+  const categoryOrder = [
+    'Basic Shapes',
+    'Structural Shapes',
+    'Nature Shapes',
+    'Decorative Shapes',
+    'Abstract Components',
+    'Puzzle',
+  ] as const;
+  const shapeCategories = categoryOrder.filter((category) =>
+    availableShapes.some((item) => item.category === category),
+  );
 
   return (
     <div
@@ -471,23 +483,37 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                 {allowedShapes ? 'Restricted to keep the solution fair' : 'Auto-pivoted & shadow casting'}
               </span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
-              {availableShapes.map((item) => (
-                <button
-                  key={item.type}
-                  onClick={() => {
-                    onAddObject(item.type);
-                    setActiveTab('transform');
-                  }}
-                  className="flex flex-col items-start p-2 rounded-xl bg-slate-900/80 hover:bg-indigo-950/60 border border-slate-800 hover:border-indigo-600/60 transition-all text-left group"
-                >
-                  <span className="text-xs font-bold text-slate-200 group-hover:text-indigo-300">
-                    {item.label}
-                  </span>
-                  <span className="text-[10px] text-slate-500 group-hover:text-slate-400">
-                    {item.description}
-                  </span>
-                </button>
+            {/* Keep the category header visible while the shape library scrolls independently.
+                This prevents the fixed bottom dock from clipping shapes on shorter screens. */}
+            <div className="max-h-[65vh] min-h-0 space-y-2.5 overflow-y-auto overscroll-contain pr-2 pb-2">
+              {shapeCategories.map((category) => (
+                <div key={category}>
+                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                    {category}
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
+                    {availableShapes
+                      .filter((item) => item.category === category)
+                      .map((item) => (
+                        <button
+                          key={item.type}
+                          onClick={() => {
+                            onAddObject(item.type);
+                            setActiveTab('transform');
+                          }}
+                          className="flex flex-col items-start p-2 rounded-xl bg-slate-900/80 hover:bg-indigo-950/60 border border-slate-800 hover:border-indigo-600/60 transition-all text-left group"
+                        >
+                          <ShapePreview shape={item.type} label={item.label} />
+                          <span className="text-xs font-bold text-slate-200 group-hover:text-indigo-300">
+                            {item.label}
+                          </span>
+                          <span className="text-[10px] text-slate-500 group-hover:text-slate-400">
+                            {item.description}
+                          </span>
+                        </button>
+                      ))}
+                  </div>
+                </div>
               ))}
             </div>
           </div>
