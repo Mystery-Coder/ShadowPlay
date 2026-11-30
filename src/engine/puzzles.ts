@@ -427,26 +427,62 @@ function footprintFor(object: StudioObject): SilhouettePrimitive[] {
 
     case 'teapot':
       return [
+        // Body
         {
           type: 'ellipse',
           cx: round2(cx),
-          cy: round2(cy),
-          rx: round2(0.8 * scaleX * sx),
-          ry: round2(0.65 * scaleY * sy),
+          cy: round2(cy + 0.05 * scaleY * sy),
+          rx: round2(0.715 * scaleX * sx),
+          ry: round2(0.5525 * scaleY * sy),
         },
+        // Base foot
         {
           type: 'rect',
-          x: round2(cx + 0.45 * scaleX * sx),
-          y: round2(cy - 0.25 * scaleY * sy),
-          width: round2(0.7 * scaleX * sx),
-          height: round2(0.3 * scaleY * sy),
+          x: round2(cx - 0.5 * scaleX * sx),
+          y: round2(cy + 0.58 * scaleY * sy),
+          width: round2(1.0 * scaleX * sx),
+          height: round2(0.12 * scaleY * sy),
+        },
+        // Angled spout
+        {
+          type: 'polygon',
+          points: [
+            [round2(cx + 0.36 * scaleX * sx), round2(cy + 0.04 * scaleY * sy)],
+            [round2(cx + 0.96 * scaleX * sx), round2(cy - 0.25 * scaleY * sy)],
+            [round2(cx + 0.99 * scaleX * sx), round2(cy - 0.18 * scaleY * sy)],
+            [round2(cx + 0.45 * scaleX * sx), round2(cy + 0.25 * scaleY * sy)],
+          ],
+        },
+        // Lid & knob
+        {
+          type: 'rect',
+          x: round2(cx - 0.45 * scaleX * sx),
+          y: round2(cy - 0.5 * scaleY * sy),
+          width: round2(0.9 * scaleX * sx),
+          height: round2(0.1 * scaleY * sy),
         },
         {
           type: 'ellipse',
-          cx: round2(cx - 0.85 * scaleX * sx),
-          cy: round2(cy),
-          rx: round2(0.32 * scaleX * sx),
-          ry: round2(0.42 * scaleY * sy),
+          cx: round2(cx),
+          cy: round2(cy - 0.55 * scaleY * sy),
+          rx: round2(0.1 * scaleX * sx),
+          ry: round2(0.1 * scaleY * sy),
+        },
+        // Hollow C-shaped handle
+        {
+          type: 'ellipse',
+          cx: round2(cx - 0.68 * scaleX * sx),
+          cy: round2(cy + 0.02 * scaleY * sy),
+          rx: round2(0.46 * scaleX * sx),
+          ry: round2(0.46 * scaleY * sy),
+        },
+        {
+          type: 'ellipse',
+          cx: round2(cx - 0.68 * scaleX * sx),
+          cy: round2(cy + 0.02 * scaleY * sy),
+          rx: round2(0.3 * scaleX * sx),
+          ry: round2(0.3 * scaleY * sy),
+          cutout: true,
         },
       ];
 
@@ -482,15 +518,60 @@ function footprintFor(object: StudioObject): SilhouettePrimitive[] {
     }
 
     case 'chair': {
-      const width = 0.9 * scaleX * sx;
-      const height = 1.5 * scaleY * sy;
       return [
+        // Seat
         {
           type: 'rect',
-          x: round2(cx - width / 2),
-          y: round2(cy - height / 2),
-          width: round2(width),
-          height: round2(height),
+          x: round2(cx - 0.45 * scaleX * sx),
+          y: round2(cy + 0.1 * scaleY * sy),
+          width: round2(0.9 * scaleX * sx),
+          height: round2(0.1 * scaleY * sy),
+        },
+        // Left & right legs
+        {
+          type: 'rect',
+          x: round2(cx - 0.43 * scaleX * sx),
+          y: round2(cy + 0.15 * scaleY * sy),
+          width: round2(0.1 * scaleX * sx),
+          height: round2(0.6 * scaleY * sy),
+        },
+        {
+          type: 'rect',
+          x: round2(cx + 0.33 * scaleX * sx),
+          y: round2(cy + 0.15 * scaleY * sy),
+          width: round2(0.1 * scaleX * sx),
+          height: round2(0.6 * scaleY * sy),
+        },
+        // Backrest posts
+        {
+          type: 'rect',
+          x: round2(cx - 0.42 * scaleX * sx),
+          y: round2(cy - 0.75 * scaleY * sy),
+          width: round2(0.08 * scaleX * sx),
+          height: round2(0.9 * scaleY * sy),
+        },
+        {
+          type: 'rect',
+          x: round2(cx + 0.34 * scaleX * sx),
+          y: round2(cy - 0.75 * scaleY * sy),
+          width: round2(0.08 * scaleX * sx),
+          height: round2(0.9 * scaleY * sy),
+        },
+        // Top rail
+        {
+          type: 'rect',
+          x: round2(cx - 0.44 * scaleX * sx),
+          y: round2(cy - 0.76 * scaleY * sy),
+          width: round2(0.88 * scaleX * sx),
+          height: round2(0.12 * scaleY * sy),
+        },
+        // Middle spindle
+        {
+          type: 'rect',
+          x: round2(cx - 0.09 * scaleX * sx),
+          y: round2(cy - 0.625 * scaleY * sy),
+          width: round2(0.18 * scaleX * sx),
+          height: round2(0.65 * scaleY * sy),
         },
       ];
     }
@@ -566,7 +647,7 @@ function buildTargetSvg(silhouette: TargetSilhouette): string {
     .map((primitive) => primitiveToSvg(primitive, primitive.cutout ? '#000000' : '#ffffff'))
     .join('');
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}" width="${width}" height="${height}"><defs><mask id="silhouette" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${width}" height="${height}"><rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#000000"/>${maskContent}</mask></defs><rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#000000" mask="url(#silhouette)"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}" width="${width}" height="${height}"><defs><mask id="silhouette" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${width}" height="${height}"><rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#000000"/><g transform="translate(${x * 2 + width} 0) scale(-1 1)">${maskContent}</g></mask></defs><rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#000000" mask="url(#silhouette)"/></svg>`;
 }
 
 function buildSolutionDiagramSvg(footprints: SolutionFootprint[]): string {
@@ -599,7 +680,8 @@ function buildSolutionDiagramSvg(footprints: SolutionFootprint[]): string {
     )
     .join('');
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><defs>${defs}</defs><rect x="0" y="0" width="100" height="100" fill="#ffffff"/>${shapes}${outlines}</svg>`;
+  // Mirror horizontally to match the studio's +Z-facing wall camera (+X = screen left).
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><defs>${defs}</defs><rect x="0" y="0" width="100" height="100" fill="#ffffff"/><g transform="translate(100 0) scale(-1 1)">${shapes}${outlines}</g></svg>`;
 }
 
 function buildTargetImage(silhouette: TargetSilhouette): string {
@@ -1538,8 +1620,8 @@ export function drawTargetSilhouette(
   }
 
   const [vx, vy, vw, vh] = level.targetSilhouette.viewBox;
-  ctx.scale(width / vw, height / vh);
-  ctx.translate(-vx, -vy);
+  ctx.scale(-width / vw, height / vh);
+  ctx.translate(-(vx + vw), -vy);
   ctx.fillStyle = '#000000';
   ctx.strokeStyle = '#000000';
 
